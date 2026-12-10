@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>我的账本</title>
+<style>
+  :root {
+    --bg: #f4f5f2;
+    --card: #ffffff;
+    --text: #222823;
+    --muted: #737a72;
+    --line: #e2e5de;
+    --line-strong: #d2d7cd;
+    --green: #2f6b4f;
+    --green-bg: #eaf3ed;
+    --red: #b4453a;
+    --red-bg: #fbeceb;
+    --amber: #8a642f;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  .wrap { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+  .muted { color: var(--muted); }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  .header-top {
+    height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--green);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .header-date { color: var(--muted); font-size: 12.5px; }
+  .tabs {
+    display: flex;
+    gap: 26px;
+    border-top: 1px solid #f0f2ed;
+  }
+  .tab {
+    appearance: none;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: 9px 0 10px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.is-active { color: var(--green); border-bottom-color: var(--green); }
+
+  main { padding: 26px 0 40px; }
+  .page { display: none; }
+  .page.is-active { display: block; }
+  .page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 15px;
+  }
+  .page-head h1 {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .page-head p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+  .page-head .head-actions { display: flex; align-items: center; gap: 8px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 13px;
+  }
+  .card-head h2 { margin: 0; font-size: 15px; }
+  .card-head .meta { color: var(--muted); font-size: 12px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 7px 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: #b9c0b5; }
+  .btn.primary {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+  .btn.primary:hover { background: #285c43; }
+  .btn.danger { color: var(--red); border-color: #e6c3bf; }
+  .btn.small { min-height: 30px; padding: 4px 9px; font-size: 12px; }
+  .btn.block { width: 100%; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .summary {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 28px;
+    padding: 23px 24px;
+  }
+  .summary-main { min-width: 0; }
+  .label { color: var(--muted); font-size: 12px; }
+  .summary-main > strong {
+    display: block;
+    margin: 3px 0 13px;
+    font-size: 40px;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .summary-main > strong.is-negative { color: var(--red); }
+  .progress {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: #edf0ea;
+  }
+  .progress > span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--green);
+    transition: width 0.2s ease;
+  }
+  .progress > span.is-over { background: var(--red); }
+  .summary-sub { margin: 9px 0 0; color: var(--muted); font-size: 12.5px; }
+  .summary-side {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 13px 20px;
+    align-content: center;
+    padding-left: 26px;
+    border-left: 1px solid var(--line);
+  }
+  .summary-side span { display: block; color: var(--muted); font-size: 12px; }
+  .summary-side strong {
+    display: block;
+    margin-top: 2px;
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 15px;
+    padding: 12px 15px;
+    border: 1px solid #ead9b5;
+    border-radius: 10px;
+    background: #fff9eb;
+  }
+  .notice strong { font-size: 13.5px; }
+  .notice p { margin: 2px 0 0; color: #7a6845; font-size: 12.5px; }
+
+  .living-grid {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 15px;
+    align-items: start;
+    margin-top: 15px;
+  }
+  .form-card { padding: 18px; }
+  .field { margin-bottom: 12px; }
+  .field > label {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .input, select.input {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: #fbfcf9;
+    color: var(--text);
+    outline: none;
+  }
+  .input:focus, select.input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(47, 107, 79, 0.08);
+  }
+  input::placeholder { color: #a6a69c; }
+  input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+  }
+  .money-input {
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: #fbfcf9;
+  }
+  .money-input:focus-within {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(47, 107, 79, 0.08);
+  }
+  .money-input span { color: var(--muted); }
+  .money-input input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 7px;
+    border: 0;
+    background: transparent;
+    outline: none;
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    min-height: 31px;
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .chip:hover { border-color: var(--line-strong); color: var(--text); }
+  .chip.is-active {
+    border-color: var(--green);
+    background: var(--green-bg);
+    color: var(--green);
+    font-weight: 600;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-error { min-height: 18px; margin: 2px 0 7px; color: var(--red); font-size: 12px; }
+
+  .calendar-card { padding: 18px; }
+  .calendar {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .weekday {
+    padding: 1px 0 4px;
+    color: var(--muted);
+    font-size: 11px;
+    text-align: center;
+  }
+  .cal-cell {
+    min-height: 52px;
+    padding: 5px 6px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: #f7f8f5;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+  }
+  .cal-cell .d { color: var(--muted); font-size: 11px; line-height: 1.2; }
+  .cal-cell .a {
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+  .cal-cell.is-high { border-color: #d6e7db; background: var(--green-bg); }
+  .cal-cell.is-high .a { color: var(--green); }
+  .cal-cell.is-low { border-color: #f0d8d5; background: var(--red-bg); }
+  .cal-cell.is-low .a { color: var(--red); }
+  .cal-cell.is-even { background: #f7f8f5; }
+  .cal-cell.is-future { background: transparent; opacity: 0.32; }
+  .cal-cell.is-today { outline: 2px solid var(--text); outline-offset: -2px; }
+  .cal-cell[data-date] { cursor: pointer; }
+  .cal-cell[data-date]:hover { filter: brightness(0.98); }
+  .cal-cell:disabled { cursor: default; }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .legend i {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 3px;
+    border-radius: 50%;
+  }
+  .legend .dot-high { background: var(--green); }
+  .legend .dot-low { background: var(--red); }
+
+  .txn-card { margin-top: 15px; padding: 18px; }
+  .txn-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid #eef0eb;
+  }
+  .txn-row:first-child { border-top: 0; padding-top: 0; }
+  .txn-row:last-child { padding-bottom: 0; }
+  .txn-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .txn-main { flex: 1; min-width: 0; }
+  .txn-main strong {
+    display: block;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .txn-main small { display: block; color: var(--muted); font-size: 11.5px; }
+  .txn-amount {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .icon-btn {
+    min-height: 28px;
+    padding: 3px 4px;
+    border: 0;
+    background: none;
+    color: #9aa198;
+    font-size: 12px;
+  }
+  .icon-btn:hover { color: var(--red); }
+  .empty {
+    padding: 20px 0;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .savings-hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 23px 24px;
+  }
+  .savings-hero .label { display: block; }
+  .savings-hero strong {
+    display: block;
+    margin-top: 3px;
+    font-size: 38px;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .savings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .savings-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 13px 0;
+  }
+  .stat {
+    padding: 13px 16px;
+  }
+  .stat span { display: block; color: var(--muted); font-size: 12px; }
+  .stat strong {
+    display: block;
+    margin-top: 2px;
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+  }
+  .savings-card { padding: 18px; }
+
+  .statement-controls { display: flex; align-items: center; gap: 8px; }
+  .statement-controls label { flex: 0 0 auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .month-select { width: auto; min-width: 142px; }
+  .summary-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 13px;
+  }
+  .summary-cards .card { padding: 15px 16px; }
+  .summary-cards span { color: var(--muted); font-size: 12px; }
+  .summary-cards strong {
+    display: block;
+    margin-top: 3px;
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .statement-card { padding: 18px; margin-bottom: 13px; }
+  .statement-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 9px 0;
+    border-bottom: 1px solid #eef0eb;
+    font-size: 13px;
+  }
+  .statement-row:last-child { border-bottom: 0; }
+  .statement-row strong { font-variant-numeric: tabular-nums; }
+  .statement-row.total {
+    margin-top: 2px;
+    padding-top: 12px;
+    border-top: 2px solid var(--line-strong);
+    border-bottom: 0;
+    font-weight: 700;
+  }
+  .category-row {
+    display: grid;
+    grid-template-columns: 1fr 110px 48px;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #eef0eb;
+    font-size: 12.5px;
+  }
+  .category-row:last-child { border-bottom: 0; }
+  .category-row .cat-name { display: flex; align-items: center; gap: 7px; }
+  .category-row .cat-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .category-row .cat-amount,
+  .category-row .cat-share { text-align: right; font-variant-numeric: tabular-nums; }
+  .category-row .cat-share { color: var(--muted); }
+  .statement-note { margin: 10px 0 0; color: var(--muted); font-size: 11.5px; }
+
+  .setup {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  .setup-card {
+    width: min(420px, 100%);
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+  }
+  .setup-card h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.02em; }
+  .setup-card .sub { margin: 0 0 22px; color: var(--muted); font-size: 13px; }
+  .setup-card .field { margin-bottom: 14px; }
+  .setup-card .field .input { min-height: 42px; }
+  .setup-card .money-input input { font-size: 19px; }
+  .setup-card .btn { min-height: 42px; margin-top: 4px; }
+  .setup-hint { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; }
+  .setup-note { margin: 14px 0 0; color: var(--muted); font-size: 11.5px; text-align: center; }
+
+  dialog {
+    width: min(420px, calc(100% - 32px));
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  dialog::backdrop { background: rgba(28, 35, 30, 0.38); }
+  .dialog-card {
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .dialog-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+  .dialog-head h2 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
+  .dialog-desc { margin: 5px 0 14px; color: var(--muted); font-size: 12.5px; }
+  .close-btn {
+    min-height: 28px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 21px;
+    line-height: 1;
+  }
+  .close-btn:hover { color: var(--text); }
+  .mode-switch {
+    display: flex;
+    gap: 3px;
+    margin-bottom: 14px;
+    padding: 3px;
+    border-radius: 8px;
+    background: #f2f4ef;
+  }
+  .mode-switch button {
+    flex: 1;
+    min-height: 31px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .mode-switch button.is-active {
+    background: #fff;
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(25, 35, 28, 0.06);
+  }
+  .settle-box {
+    margin-bottom: 14px;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #f8f9f6;
+  }
+  .settle-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+    font-size: 12.5px;
+  }
+  .settle-line strong { font-variant-numeric: tabular-nums; }
+  .settle-note { margin: 7px 0 0; color: var(--muted); font-size: 11.5px; }
+  .dialog-actions { display: flex; gap: 8px; margin-top: 15px; }
+  .dialog-actions .btn { flex: 1; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    z-index: 60;
+    padding: 9px 14px;
+    border-radius: 8px;
+    background: #1f2923;
+    color: #fff;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 8px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .footer {
+    padding: 0 0 26px;
+    color: #9aa198;
+    font-size: 11.5px;
+    text-align: center;
+  }
+
+  @media (max-width: 860px) {
+    .summary { grid-template-columns: 1fr; gap: 17px; padding: 20px; }
+    .summary-main > strong { font-size: 36px; }
+    .summary-side {
+      padding: 15px 0 0;
+      border-top: 1px solid var(--line);
+      border-left: 0;
+    }
+    .living-grid { grid-template-columns: 1fr; }
+    .savings-hero { flex-direction: column; align-items: flex-start; }
+    .summary-cards { grid-template-columns: 1fr 1fr; }
+    .summary-cards .card:last-child { grid-column: 1 / -1; }
+  }
+
+  @media (max-width: 560px) {
+    .wrap { width: calc(100% - 28px); }
+    .header-top { height: 54px; }
+    .brand { font-size: 17px; }
+    .brand-mark { width: 26px; height: 26px; font-size: 13px; }
+    .header-date { display: none; }
+    .tabs { gap: 20px; }
+    .tab { padding: 8px 0 9px; font-size: 13px; }
+    main { padding: 18px 0 30px; }
+    .page-head { align-items: flex-start; }
+    .page-head h1 { font-size: 21px; }
+    .page-head p { font-size: 12.5px; }
+    .summary { padding: 17px; }
+    .summary-main > strong { font-size: 34px; }
+    .summary-side { gap: 11px 14px; }
+    .summary-side strong { font-size: 15px; }
+    .living-grid { margin-top: 13px; }
+    .form-card, .calendar-card, .txn-card, .savings-card, .statement-card { padding: 15px; }
+    .calendar { gap: 3px; }
+    .cal-cell { min-height: 48px; padding: 4px; }
+    .cal-cell .d { font-size: 10px; }
+    .cal-cell .a { font-size: 9.5px; }
+    .legend { gap: 7px; font-size: 10px; }
+    .form-row { grid-template-columns: 1fr; }
+    .savings-hero { padding: 18px; }
+    .savings-hero strong { font-size: 32px; }
+    .savings-stats { gap: 8px; }
+    .stat { padding: 11px 12px; }
+    .stat strong { font-size: 16px; }
+    .summary-cards { gap: 8px; }
+    .summary-cards .card { padding: 12px; }
+    .summary-cards strong { font-size: 19px; }
+    .statement-row { font-size: 12.5px; }
+    .category-row { grid-template-columns: 1fr 84px 40px; gap: 8px; }
+    .statement-controls { flex-direction: column; align-items: flex-start; gap: 3px; }
+    .month-select { min-width: 138px; }
+  }
+
+  @media (max-width: 360px) {
+    #page-statement .page-head { gap: 8px; }
+    #page-statement .page-head p { font-size: 12px; }
+    #page-statement .month-select { min-width: 124px; }
+    .setup { padding: 14px; }
+    .setup-card { padding: 22px 18px; }
+    .setup-card h1 { font-size: 22px; }
+    .footer { padding-bottom: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="setup" id="setupView" hidden>
+  <div class="setup-card">
+    <h1>我的账本</h1>
+    <p class="sub">先填两个数，开始记账。</p>
+    <form id="setupForm" novalidate>
+      <div class="field">
+        <label for="setupSavings">现在有多少储蓄</label>
+        <div class="money-input">
+          <span>¥</span>
+          <input id="setupSavings" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="setupAllowance">这一期的生活费</label>
+        <div class="money-input">
+          <span>¥</span>
+          <input id="setupAllowance" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="setupMonth">从哪个月开始</label>
+        <input class="input" id="setupMonth" type="month" />
+        <p class="setup-hint">每月10日发生活费，这一期记到次月9日。</p>
+      </div>
+      <p class="form-error" id="setupError" role="alert"></p>
+      <button class="btn primary block" type="submit">开始记账</button>
+    </form>
+    <p class="setup-note">数据只保存在这台设备的浏览器里。</p>
+  </div>
+</div>
+
+<div class="app" id="app" hidden>
+  <header class="site-header">
+    <div class="wrap header-top">
+      <div class="brand"><span class="brand-mark">账</span><span>我的账本</span></div>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+    <nav class="wrap tabs" aria-label="页面">
+      <button class="tab is-active" type="button" data-page="living">生活费</button>
+      <button class="tab" type="button" data-page="savings">储蓄</button>
+      <button class="tab" type="button" data-page="statement">收支表</button>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="page is-active" id="page-living" aria-labelledby="livingTitle">
+      <div class="page-head">
+        <div>
+          <h1 id="livingTitle">生活费</h1>
+          <p id="livingMonthLabel">生活费周期</p>
+        </div>
+        <button class="btn small" id="budgetBtn" type="button">调整预算</button>
+      </div>
+
+      <div class="notice" id="rolloverBanner" hidden>
+        <div>
+          <strong id="bannerTitle">上一期还没结算</strong>
+          <p id="bannerText">发放生活费后，才能继续记账。</p>
+        </div>
+        <button class="btn small primary" id="rolloverBtn" type="button">去结算</button>
+      </div>
+
+      <div class="card summary">
+        <div class="summary-main">
+          <span class="label">本期剩余</span>
+          <strong id="livingRemaining">¥0.00</strong>
+          <div class="progress"><span id="budgetProgress"></span></div>
+          <p class="summary-sub" id="livingSub">预算 ¥0.00 · 已花 ¥0.00</p>
+        </div>
+        <div class="summary-side">
+          <div><span>今日支出</span><strong id="todaySpent">¥0.00</strong></div>
+          <div><span>日均</span><strong id="dailyAverage">¥0.00</strong></div>
+          <div><span>预计期末</span><strong id="projected">¥0.00</strong></div>
+          <div><span>剩余天数</span><strong id="remainingDays">0 天</strong></div>
+        </div>
+      </div>
+
+      <div class="living-grid">
+        <div class="card form-card">
+          <div class="card-head">
+            <h2>记一笔</h2>
+            <span class="meta" id="quickDateNote">今天</span>
+          </div>
+          <form id="livingForm" novalidate>
+            <fieldset id="livingFieldset">
+              <div class="field">
+                <label for="livingAmount">金额</label>
+                <div class="money-input">
+                  <span>¥</span>
+                  <input id="livingAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" />
+                </div>
+              </div>
+              <div class="field">
+                <label>分类</label>
+                <div class="chips" id="categoryRow"></div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="livingDate">日期</label>
+                  <input class="input" id="livingDate" type="date" />
+                </div>
+                <div class="field">
+                  <label for="livingNote">备注</label>
+                  <input class="input" id="livingNote" type="text" maxlength="30" placeholder="可选" />
+                </div>
+              </div>
+              <p class="form-error" id="livingError" role="alert"></p>
+              <button class="btn primary block" id="livingSubmit" type="submit">记下这笔</button>
+            </fieldset>
+          </form>
+        </div>
+
+        <div>
+          <div class="card calendar-card">
+            <div class="card-head">
+              <h2>每日对比</h2>
+              <div class="legend">
+                <span><i class="dot-high"></i>高于日均</span>
+                <span><i class="dot-low"></i>低于日均</span>
+              </div>
+            </div>
+            <div class="calendar" id="calendarGrid"></div>
+            <p class="summary-sub" id="calendarAvg">日均 ¥0.00</p>
+          </div>
+
+          <div class="card txn-card">
+            <div class="card-head">
+              <h2>本期明细</h2>
+              <span class="meta" id="dailyCount">0 笔</span>
+            </div>
+            <div id="dailyList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-savings" aria-labelledby="savingsTitle">
+      <div class="page-head">
+        <div>
+          <h1 id="savingsTitle">储蓄</h1>
+          <p>单独放着的钱，和每月生活费分开记。</p>
+        </div>
+      </div>
+
+      <div class="card savings-hero">
+        <div>
+          <span class="label">当前余额</span>
+          <strong id="savingsBalance">¥0.00</strong>
+        </div>
+        <div class="savings-actions">
+          <button class="btn" id="savingsExpenseBtn" type="button">记支出</button>
+          <button class="btn" id="savingsAdjustBtn" type="button">调整余额</button>
+        </div>
+      </div>
+
+      <div class="savings-stats">
+        <div class="card stat"><span>结余转入</span><strong id="savingsIn">¥0.00</strong></div>
+        <div class="card stat"><span>累计支出</span><strong id="savingsOut">¥0.00</strong></div>
+      </div>
+
+      <div class="card savings-card">
+        <div class="card-head">
+          <h2>储蓄流水</h2>
+          <span class="meta" id="savingsCount">0 条</span>
+        </div>
+        <div id="savingsList"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-statement" aria-labelledby="statementTitle">
+      <div class="page-head">
+        <div>
+          <h1 id="statementTitle">收支表</h1>
+          <p>按 10 日–次月 9 日统计。</p>
+        </div>
+        <div class="statement-controls">
+          <label for="statementMonth">周期</label>
+          <select class="input month-select" id="statementMonth"></select>
+        </div>
+      </div>
+
+      <div class="summary-cards">
+        <div class="card"><span>本期收入</span><strong id="stmtIncome">¥0.00</strong></div>
+        <div class="card"><span>本期支出</span><strong id="stmtExpense">¥0.00</strong></div>
+        <div class="card"><span>本期结余</span><strong id="stmtNet">¥0.00</strong></div>
+      </div>
+
+      <div class="card statement-card">
+        <div class="card-head"><h2>收支明细</h2></div>
+        <div id="statementRows"></div>
+        <p class="statement-note">结余 = 本期生活费 − 生活费支出 − 储蓄支出。</p>
+      </div>
+
+      <div class="card statement-card">
+        <div class="card-head"><h2>生活费分类</h2><span class="meta" id="categoryCount"></span></div>
+        <div id="categoryList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer wrap">数据只保存在当前浏览器，不上传。</footer>
+</div>
+
+<dialog id="savingsDialog" aria-labelledby="savingsDialogTitle">
+  <div class="dialog-card">
+    <div class="dialog-head">
+      <h2 id="savingsDialogTitle">记储蓄支出</h2>
+      <button class="close-btn" type="button" data-close aria-label="关闭">×</button>
+    </div>
+    <p class="dialog-desc" id="savingsDialogDesc">从储蓄余额里支出。</p>
+    <div class="mode-switch" id="savingsModeSwitch">
+      <button type="button" data-mode="expense" class="is-active">支出</button>
+      <button type="button" data-mode="adjust">调整余额</button>
+    </div>
+    <form id="savingsForm" novalidate>
+      <div class="field">
+        <label for="savingsAmount" id="savingsAmountLabel">支出金额</label>
+        <div class="money-input">
+          <span>¥</span>
+          <input id="savingsAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
+        </div>
+      </div>
+      <div class="field" id="savingsDateField">
+        <label for="savingsDate">日期</label>
+        <input class="input" id="savingsDate" type="date" />
+      </div>
+      <div class="field">
+        <label for="savingsNote">备注</label>
+        <input class="input" id="savingsNote" type="text" maxlength="30" placeholder="可选" />
+      </div>
+      <p class="form-error" id="savingsError" role="alert"></p>
+      <button class="btn primary block" id="savingsSubmit" type="submit">记下支出</button>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="monthDialog" aria-labelledby="monthTitle">
+  <div class="dialog-card">
+    <div class="dialog-head">
+      <h2 id="monthTitle">发放生活费</h2>
+      <button class="close-btn" type="button" data-close aria-label="关闭">×</button>
+    </div>
+    <p class="dialog-desc" id="monthDesc"></p>
+    <div class="settle-box" id="monthSettlement" hidden></div>
+    <form id="monthForm" novalidate>
+      <div class="field">
+        <label for="monthAllowance" id="monthAmountLabel">本期生活费</label>
+        <div class="money-input">
+          <span>¥</span>
+          <input id="monthAllowance" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" />
+        </div>
+      </div>
+      <p class="form-error" id="monthError" role="alert"></p>
+      <button class="btn primary block" id="monthSubmit" type="submit">确认到账</button>
+    </form>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "my-ledger-v1";
+  const VERSION = 1;
+  const PAYDAY = 10;
+  const CATEGORIES = {
+    meal: { label: "餐饮", color: "#b4773f" },
+    transport: { label: "交通", color: "#5f8490" },
+    shopping: { label: "购物", color: "#9a6f8c" },
+    daily: { label: "日用", color: "#7d8a5a" },
+    fun: { label: "娱乐", color: "#a35d55" },
+    other: { label: "其他", color: "#8a8175" }
+  };
+  const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  const WEEKDAYS_MON = ["一", "二", "三", "四", "五", "六", "日"];
+  const moneyFormatter = new Intl.NumberFormat("zh-CN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  const shortFormatter = new Intl.NumberFormat("zh-CN", {
+    maximumFractionDigits: 0
+  });
+
+  let state = null;
+  let selectedMonth = null;
+  let selectedCategory = "meal";
+  let savingsMode = "expense";
+  let monthMode = "rollover";
+  let lastDayKey = "";
+  let toastTimer = 0;
+
+  const els = {};
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function round2(value) {
+    return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+  }
+
+  function sum(list, pick) {
+    return list.reduce((total, item) => total + Number(pick ? pick(item) : item), 0);
+  }
+
+  function parseAmount(value) {
+    const number = Number(String(value).replace(/[¥,\s]/g, ""));
+    return Number.isFinite(number) ? round2(number) : NaN;
+  }
+
+  function money(value) {
+    const number = round2(Number(value) || 0);
+    return `${number < 0 ? "-" : ""}¥${moneyFormatter.format(Math.abs(number))}`;
+  }
+
+  function signedMoney(value) {
+    const number = round2(Number(value) || 0);
+    if (Math.abs(number) < 0.005) return "¥0.00";
+    return `${number > 0 ? "+" : "-"}¥${moneyFormatter.format(Math.abs(number))}`;
+  }
+
+  function shortMoney(value) {
+    return `¥${shortFormatter.format(Math.round(Number(value) || 0))}`;
+  }
+
+  function pad2(value) {
+    return String(value).padStart(2, "0");
+  }
+
+  function dateKeyOf(date) {
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+  }
+
+  function dateOfKey(key) {
+    const [year, month, day] = String(key).split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  function addDays(date, days) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+  }
+
+  function daysBetween(start, end) {
+    const startNumber = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+    const endNumber = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+    return Math.round((endNumber - startNumber) / 86400000);
+  }
+
+  function todayKey() {
+    return dateKeyOf(new Date());
+  }
+
+  function monthKeyOf(date) {
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
+  }
+
+  function payCycleOf(date) {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    if (date.getDate() >= PAYDAY) {
+      return {
+        key: `${year}-${pad2(month + 1)}`,
+        start: new Date(year, month, PAYDAY),
+        end: new Date(year, month + 1, PAYDAY - 1)
+      };
+    }
+    const start = new Date(year, month - 1, PAYDAY);
+    return {
+      key: monthKeyOf(start),
+      start,
+      end: new Date(year, month, PAYDAY - 1)
+    };
+  }
+
+  function payCycleForKey(key) {
+    const [year, month] = String(key).split("-").map(Number);
+    return {
+      key,
+      start: new Date(year, month - 1, PAYDAY),
+      end: new Date(year, month, PAYDAY - 1)
+    };
+  }
+
+  function currentCycleKey() {
+    return payCycleOf(new Date()).key;
+  }
+
+  function cycleKeyOfDate(key) {
+    return payCycleOf(dateOfKey(key)).key;
+  }
+
+  function monthIndex(key) {
+    const [year, month] = String(key).split("-").map(Number);
+    return year * 12 + month - 1;
+  }
+
+  function daysInMonthOf(key) {
+    const [year, month] = String(key).split("-").map(Number);
+    return new Date(year, month, 0).getDate();
+  }
+
+  function formatMonthCN(key) {
+    const [year, month] = String(key).split("-").map(Number);
+    return `${year}年${month}月`;
+  }
+
+  function formatPeriodCN(key) {
+    const range = payCycleForKey(key);
+    const startMonth = range.start.getMonth() + 1;
+    const startDay = range.start.getDate();
+    const endMonth = range.end.getMonth() + 1;
+    const endDay = range.end.getDate();
+    if (range.start.getFullYear() === range.end.getFullYear()) {
+      return `${startMonth}月${startDay}日 – ${endMonth}月${endDay}日`;
+    }
+    return `${range.start.getFullYear()}年${startMonth}月${startDay}日 – ${range.end.getFullYear()}年${endMonth}月${endDay}日`;
+  }
+
+  function formatPeriodShort(key) {
+    const range = payCycleForKey(key);
+    return `${range.start.getMonth() + 1}.${range.start.getDate()}–${range.end.getMonth() + 1}.${range.end.getDate()}`;
+  }
+
+  function formatDateCN(key) {
+    const [year, month, day] = String(key).split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+    return `${month}月${day}日 ${WEEKDAYS[date.getDay()]}`;
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char]));
+  }
+
+  function escapeAttr(value) {
+    return escapeHTML(value).replace(/`/g, "&#96;");
+  }
+
+  function uid() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  function clamp(value, min, max) {
+    return Math.min(Math.max(value, min), max);
+  }
+
+  function normalizeState(raw) {
+    if (!raw || raw.version !== VERSION) return null;
+    if (!raw.savings || !Array.isArray(raw.savings.entries)) return null;
+    if (!raw.living || typeof raw.living.activeMonth !== "string" || !raw.living.months) return null;
+    if (!raw.living.months[raw.living.activeMonth]) return null;
+
+    const normalized = {
+      version: VERSION,
+      createdAt: raw.createdAt || new Date().toISOString(),
+      savings: { entries: [] },
+      living: { activeMonth: raw.living.activeMonth, months: {} }
+    };
+
+    normalized.savings.entries = raw.savings.entries.filter((entry) =>
+      entry && typeof entry.id === "string" && Number.isFinite(Number(entry.amount))
+    ).map((entry) => {
+      const type = ["opening", "expense", "adjust", "settlement"].includes(entry.type) ? entry.type : "adjust";
+      let amount = round2(Number(entry.amount));
+      if (type === "expense") amount = -Math.abs(amount);
+      if (type === "opening" || type === "settlement") amount = Math.abs(amount);
+      return {
+        ...entry,
+        type,
+        amount,
+        date: /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? entry.date : todayKey(),
+        note: typeof entry.note === "string" ? entry.note.slice(0, 40) : "",
+        createdAt: Number(entry.createdAt) || 0
+      };
+    });
+
+    for (const key of Object.keys(raw.living.months)) {
+      if (!/^\d{4}-\d{2}$/.test(key)) continue;
+      const record = raw.living.months[key];
+      if (!record || !Number.isFinite(Number(record.allowance)) || !Array.isArray(record.entries)) continue;
+      const entries = record.entries.filter((entry) =>
+        entry && typeof entry.id === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
+        Number.isFinite(Number(entry.amount)) &&
+        Number(entry.amount) > 0
+      ).map((entry) => ({
+        ...entry,
+        amount: round2(Number(entry.amount)),
+        category: CATEGORIES[entry.category] ? entry.category : "other",
+        note: typeof entry.note === "string" ? entry.note.slice(0, 30) : "",
+        createdAt: Number(entry.createdAt) || 0
+      }));
+      normalized.living.months[key] = {
+        ...record,
+        allowance: round2(Number(record.allowance)),
+        entries
+      };
+    }
+
+    if (!normalized.living.months[normalized.living.activeMonth]) return null;
+    return normalized;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      return normalizeState(JSON.parse(raw));
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function saveState() {
+    if (!state) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (error) {
+      showToast("浏览器没有允许保存数据。");
+    }
+  }
+
+  function recordOf(monthKey) {
+    return state ? state.living.months[monthKey] : null;
+  }
+
+  function computeMetrics(monthKey) {
+    const record = recordOf(monthKey);
+    const allowance = record ? round2(record.allowance) : 0;
+    const entries = record ? record.entries : [];
+    const spent = round2(sum(entries, (entry) => entry.amount));
+    const now = new Date();
+    const range = payCycleForKey(monthKey);
+    const currentKey = currentCycleKey();
+    const currentIndex = monthIndex(currentKey);
+    const index = monthIndex(monthKey);
+    const totalDays = daysBetween(range.start, range.end) + 1;
+    const isCurrent = index === currentIndex;
+    const isPast = index < currentIndex;
+    const elapsedDays = isCurrent ? daysBetween(range.start, now) + 1 : (isPast ? totalDays : 0);
+    const remainingDays = isCurrent ? Math.max(totalDays - elapsedDays, 0) : 0;
+    const average = elapsedDays > 0 ? spent / elapsedDays : 0;
+    const remaining = round2(allowance - spent);
+    const projected = isCurrent ? round2(remaining - average * remainingDays) : remaining;
+    const percent = allowance > 0 ? (spent / allowance) * 100 : 0;
+    const today = todayKey();
+    const todaySpent = isCurrent
+      ? round2(sum(entries.filter((entry) => entry.date === today), (entry) => entry.amount))
+      : 0;
+    const todayEntries = isCurrent ? entries.filter((entry) => entry.date === today) : [];
+    const dailyTotals = {};
+    for (const entry of entries) {
+      dailyTotals[entry.date] = round2((dailyTotals[entry.date] || 0) + entry.amount);
+    }
+    return {
+      record,
+      allowance,
+      entries,
+      spent,
+      remaining,
+      average,
+      projected,
+      percent,
+      range,
+      totalDays,
+      elapsedDays,
+      remainingDays,
+      isCurrent,
+      isPast,
+      todaySpent,
+      todayEntries,
+      dailyTotals
+    };
+  }
+
+  function compareStatus(amount, average) {
+    if (amount <= 0) return "";
+    if (Math.abs(amount - average) < 0.005) return "is-even";
+    return amount > average ? "is-high" : "is-low";
+  }
+
+  function getStatementMonths() {
+    if (!state) return [];
+    const months = new Set(Object.keys(state.living.months));
+    for (const entry of state.savings.entries) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) {
+        months.add(cycleKeyOfDate(entry.date));
+      }
+    }
+    months.add(state.living.activeMonth);
+    return [...months].sort((a, b) => monthIndex(b) - monthIndex(a));
+  }
+
+  function renderHeader() {
+    const now = new Date();
+    els.headerDate.textContent = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${WEEKDAYS[now.getDay()]}`;
+  }
+
+  function renderAll() {
+    if (!state) return;
+    renderHeader();
+    renderLiving();
+    renderSavings();
+    renderStatement();
+  }
+
+  function renderLiving() {
+    const month = state.living.activeMonth;
+    const metrics = computeMetrics(month);
+    const isCurrent = metrics.isCurrent;
+    const isPast = metrics.isPast;
+
+    els.livingMonthLabel.textContent = `${formatMonthCN(month)} · ${formatPeriodShort(month)} · ${isCurrent ? "记账中" : (isPast ? "待结算" : "未开始")}`;
+    els.livingRemaining.textContent = money(metrics.remaining);
+    els.livingRemaining.classList.toggle("is-negative", metrics.remaining < 0);
+    els.livingSub.textContent = `预算 ${money(metrics.allowance)} · 已花 ${money(metrics.spent)}`;
+    const progress = clamp(metrics.percent, 0, 100);
+    els.budgetProgress.style.width = `${progress}%`;
+    els.budgetProgress.classList.toggle("is-over", metrics.percent > 100);
+    els.todaySpent.textContent = isCurrent ? money(metrics.todaySpent) : "—";
+    els.dailyAverage.textContent = money(metrics.average);
+    els.projected.textContent = isCurrent ? money(metrics.projected) : "—";
+    els.remainingDays.textContent = isCurrent ? `${metrics.remainingDays} 天` : "—";
+
+    els.rolloverBanner.hidden = !isPast;
+    if (isPast) {
+      els.bannerTitle.textContent = `${formatMonthCN(month)}生活费还没结算`;
+      els.bannerText.textContent = `发放${formatMonthCN(currentCycleKey())}生活费后，才能继续记账。`;
+      els.rolloverBtn.textContent = "去结算";
+    }
+    els.budgetBtn.textContent = isCurrent ? "调整预算" : "去结算";
+
+    const startKey = dateKeyOf(metrics.range.start);
+    const endKey = dateKeyOf(metrics.range.end);
+    const maxDate = todayKey() < endKey ? todayKey() : endKey;
+    els.livingFieldset.disabled = !isCurrent;
+    els.livingSubmit.textContent = isCurrent ? "记下这笔" : "先结算上一期";
+    els.livingDate.min = startKey;
+    els.livingDate.max = maxDate;
+    if (isCurrent) {
+      if (!els.livingDate.value || els.livingDate.value < startKey || els.livingDate.value > maxDate) {
+        els.livingDate.value = todayKey();
+      }
+    }
+    updateQuickDateNote();
+
+    renderCalendar(metrics);
+    renderDailyList(metrics);
+    renderCategoryChips();
+  }
+
+  function renderCalendar(metrics) {
+    const start = metrics.range.start;
+    const firstWeekday = (start.getDay() + 6) % 7;
+    const today = todayKey();
+    let html = WEEKDAYS_MON.map((day) => `<div class="weekday">${day}</div>`).join("");
+
+    for (let index = 0; index < firstWeekday; index += 1) {
+      html += `<div class="cal-cell is-future"></div>`;
+    }
+
+    for (let index = 0; index < metrics.totalDays; index += 1) {
+      const date = addDays(start, index);
+      const dateKey = dateKeyOf(date);
+      const amount = metrics.dailyTotals[dateKey] || 0;
+      const isFuture = metrics.isCurrent ? dateKey > today : !metrics.isPast;
+      const isToday = dateKey === today;
+      const canRecord = metrics.isCurrent && dateKey <= today;
+      let className = "is-future";
+      let amountText = "";
+      if (!isFuture) {
+        className = compareStatus(amount, metrics.average);
+        amountText = amount > 0 ? shortMoney(amount) : "¥0";
+      }
+      const classes = ["cal-cell", className, isToday ? "is-today" : ""].filter(Boolean).join(" ");
+      const dataAttr = canRecord ? ` data-date="${dateKey}"` : "";
+      const label = `${date.getMonth() + 1}月${date.getDate()}日`;
+      html += `<button class="${classes}" type="button" aria-label="${label}"${dataAttr} ${canRecord ? "" : "disabled"}><span class="d">${date.getMonth() + 1}/${date.getDate()}</span><span class="a">${amountText}</span></button>`;
+    }
+
+    els.calendarGrid.innerHTML = html;
+    els.calendarAvg.textContent = `日均 ${money(metrics.average)}`;
+  }
+
+  function renderDailyList(metrics) {
+    const entries = [...metrics.entries].sort((a, b) => {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+    els.dailyCount.textContent = `${entries.length} 笔`;
+    if (!entries.length) {
+      els.dailyList.innerHTML = `<div class="empty">还没有支出记录。</div>`;
+      return;
+    }
+    els.dailyList.innerHTML = entries.map((entry) => {
+      const category = CATEGORIES[entry.category] || CATEGORIES.other;
+      const title = entry.note || category.label;
+      return `
+        <div class="txn-row">
+          <span class="txn-dot" style="background:${category.color}"></span>
+          <div class="txn-main">
+            <strong>${escapeHTML(title)}</strong>
+            <small>${escapeHTML(formatDateCN(entry.date))} · ${escapeHTML(category.label)}</small>
+          </div>
+          <span class="txn-amount">${escapeHTML(money(-entry.amount))}</span>
+          <button class="icon-btn" type="button" data-delete-entry="${escapeAttr(entry.id)}">删除</button>
+        </div>`;
+    }).join("");
+  }
+
+  function renderCategoryChips() {
+    els.categoryRow.innerHTML = Object.entries(CATEGORIES).map(([key, category]) =>
+      `<button class="chip ${key === selectedCategory ? "is-active" : ""}" type="button" data-category="${key}">${category.label}</button>`
+    ).join("");
+  }
+
+  function renderSavings() {
+    const entries = [...state.savings.entries].sort((a, b) => {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+    const balance = round2(sum(entries, (entry) => entry.amount));
+    const incoming = round2(sum(entries.filter((entry) => entry.type === "settlement"), (entry) => entry.amount));
+    const outgoing = round2(sum(entries.filter((entry) => entry.type === "expense"), (entry) => Math.abs(entry.amount)));
+
+    els.savingsBalance.textContent = money(balance);
+    els.savingsIn.textContent = money(incoming);
+    els.savingsOut.textContent = money(outgoing);
+    els.savingsCount.textContent = `${entries.length} 条`;
+
+    if (!entries.length) {
+      els.savingsList.innerHTML = `<div class="empty">还没有储蓄记录。</div>`;
+      return;
+    }
+
+    const labels = {
+      opening: "期初余额",
+      settlement: "生活费结余转入",
+      adjust: "余额调整",
+      expense: "支出"
+    };
+    els.savingsList.innerHTML = entries.map((entry) => {
+      const label = labels[entry.type] || "记录";
+      const title = entry.note || label;
+      const signClass = entry.amount >= 0 ? "pos" : "neg";
+      return `
+        <div class="txn-row">
+          <span class="txn-dot" style="background:${entry.amount >= 0 ? "var(--green)" : "var(--red)"}"></span>
+          <div class="txn-main">
+            <strong>${escapeHTML(title)}</strong>
+            <small>${escapeHTML(formatDateCN(entry.date))} · ${escapeHTML(label)}</small>
+          </div>
+          <span class="txn-amount ${signClass}">${escapeHTML(signedMoney(entry.amount))}</span>
+          ${entry.type === "expense" ? `<button class="icon-btn" type="button" data-delete-savings="${escapeAttr(entry.id)}">删除</button>` : ""}
+        </div>`;
+    }).join("");
+  }
+
+  function renderStatement() {
+    if (!state) return;
+    const months = getStatementMonths();
+    if (!selectedMonth || !months.includes(selectedMonth)) {
+      selectedMonth = state.living.activeMonth || months[0];
+    }
+    els.statementMonth.innerHTML = months.map((month) =>
+      `<option value="${month}" ${month === selectedMonth ? "selected" : ""}>${formatMonthCN(month)}</option>`
+    ).join("");
+
+    const record = recordOf(selectedMonth);
+    const metrics = computeMetrics(selectedMonth);
+    const savingsExpenses = state.savings.entries.filter((entry) =>
+      entry.type === "expense" && cycleKeyOfDate(entry.date) === selectedMonth
+    );
+    const income = record ? metrics.allowance : 0;
+    const livingExpense = record ? metrics.spent : 0;
+    const savingsExpense = round2(sum(savingsExpenses, (entry) => Math.abs(entry.amount)));
+    const totalExpense = round2(livingExpense + savingsExpense);
+    const net = round2(income - totalExpense);
+
+    els.stmtIncome.textContent = money(income);
+    els.stmtExpense.textContent = money(totalExpense);
+    els.stmtNet.textContent = signedMoney(net);
+    els.stmtNet.className = net >= 0 ? "pos" : "neg";
+
+    const rows = [
+      { label: "本期生活费", amount: income, className: income > 0 ? "pos" : "" },
+      { label: "生活费支出", amount: -livingExpense, className: livingExpense > 0 ? "neg" : "" },
+      { label: "储蓄支出", amount: -savingsExpense, className: savingsExpense > 0 ? "neg" : "" }
+    ];
+    els.statementRows.innerHTML = rows.map((row) =>
+      `<div class="statement-row"><span>${row.label}</span><strong class="${row.className}">${signedMoney(row.amount)}</strong></div>`
+    ).join("") + `<div class="statement-row total"><span>本期结余</span><strong class="${net >= 0 ? "pos" : "neg"}">${signedMoney(net)}</strong></div>`;
+
+    const totals = {};
+    if (record) {
+      for (const entry of record.entries) {
+        totals[entry.category] = round2((totals[entry.category] || 0) + entry.amount);
+      }
+    }
+    const categoryEntries = Object.entries(totals)
+      .filter(([, amount]) => amount > 0)
+      .sort((a, b) => b[1] - a[1]);
+    els.categoryCount.textContent = categoryEntries.length ? `${categoryEntries.length} 类` : "";
+    if (!categoryEntries.length) {
+      els.categoryList.innerHTML = `<div class="empty">这一期还没有生活费支出。</div>`;
+    } else {
+      els.categoryList.innerHTML = categoryEntries.map(([key, amount]) => {
+        const category = CATEGORIES[key] || CATEGORIES.other;
+        const share = livingExpense > 0 ? Math.round((amount / livingExpense) * 100) : 0;
+        return `
+          <div class="category-row">
+            <span class="cat-name"><i class="cat-dot" style="background:${category.color}"></i>${category.label}</span>
+            <span class="cat-amount">${money(amount)}</span>
+            <span class="cat-share">${share}%</span>
+          </div>`;
+      }).join("");
+    }
+  }
+
+  function updateQuickDateNote() {
+    if (!els.livingDate.value) {
+      els.quickDateNote.textContent = "选择日期";
+    } else if (els.livingDate.value === todayKey()) {
+      els.quickDateNote.textContent = "今天";
+    } else {
+      els.quickDateNote.textContent = formatDateCN(els.livingDate.value);
+    }
+  }
+
+  function switchPage(page) {
+    const valid = ["living", "savings", "statement"];
+    const next = valid.includes(page) ? page : "living";
+    document.querySelectorAll(".tab").forEach((tab) => {
+      const active = tab.dataset.page === next;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-current", active ? "page" : "false");
+    });
+    document.querySelectorAll(".page").forEach((section) => {
+      section.classList.toggle("is-active", section.id === `page-${next}`);
+    });
+    if (next === "statement") renderStatement();
+    window.scrollTo({ top: 0 });
+  }
+
+  function showToast(message) {
+    if (toastTimer) window.clearTimeout(toastTimer);
+    els.toast.textContent = message;
+    els.toast.classList.add("show");
+    toastTimer = window.setTimeout(() => {
+      els.toast.classList.remove("show");
+    }, 2400);
+  }
+
+  function setupInitialState(savingsAmount, allowance, month) {
+    const now = new Date();
+    state = {
+      version: VERSION,
+      createdAt: now.toISOString(),
+      savings: {
+        entries: [{
+          id: uid(),
+          type: "opening",
+          amount: round2(savingsAmount),
+          date: todayKey(),
+          note: "期初余额",
+          createdAt: Date.now()
+        }]
+      },
+      living: {
+        activeMonth: month,
+        months: {
+          [month]: {
+            allowance: round2(allowance),
+            entries: [],
+            issuedAt: now.toISOString()
+          }
+        }
+      }
+    };
+  }
+
+  function handleSetupSubmit(event) {
+    event.preventDefault();
+    const savingsAmount = parseAmount(els.setupSavings.value);
+    const allowance = parseAmount(els.setupAllowance.value);
+    const month = els.setupMonth.value;
+    els.setupError.textContent = "";
+
+    if (!Number.isFinite(savingsAmount) || savingsAmount < 0) {
+      els.setupError.textContent = "请填写不小于 0 的储蓄金额。";
+      els.setupSavings.focus();
+      return;
+    }
+    if (!Number.isFinite(allowance) || allowance <= 0) {
+      els.setupError.textContent = "请填写这一期的生活费。";
+      els.setupAllowance.focus();
+      return;
+    }
+    if (!/^\d{4}-\d{2}$/.test(month)) {
+      els.setupError.textContent = "请选择开始的月份。";
+      els.setupMonth.focus();
+      return;
+    }
+    if (monthIndex(month) > monthIndex(currentCycleKey())) {
+      els.setupError.textContent = "开始月份不能晚于当前生活费周期。";
+      els.setupMonth.focus();
+      return;
+    }
+
+    setupInitialState(savingsAmount, allowance, month);
+    saveState();
+    els.setupView.hidden = true;
+    els.app.hidden = false;
+    renderAll();
+    switchPage("living");
+    showToast("开始记账了。");
+  }
+
+  function handleLivingSubmit(event) {
+    event.preventDefault();
+    if (!state) return;
+    const activeMonth = state.living.activeMonth;
+    if (activeMonth !== currentCycleKey()) {
+      els.livingError.textContent = "先结算上一期，才能继续记账。";
+      return;
+    }
+    const amount = parseAmount(els.livingAmount.value);
+    const date = els.livingDate.value;
+    const note = els.livingNote.value.trim().slice(0, 30);
+    els.livingError.textContent = "";
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      els.livingError.textContent = "请输入大于 0 的金额。";
+      els.livingAmount.focus();
+      return;
+    }
+    const range = payCycleForKey(activeMonth);
+    const startKey = dateKeyOf(range.start);
+    const endKey = dateKeyOf(range.end);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < startKey || date > endKey) {
+      els.livingError.textContent = "请选择本期内的日期。";
+      els.livingDate.focus();
+      return;
+    }
+    if (date > todayKey()) {
+      els.livingError.textContent = "不能记未来的日期。";
+      els.livingDate.focus();
+      return;
+    }
+
+    state.living.months[activeMonth].entries.push({
+      id: uid(),
+      date,
+      amount,
+      category: selectedCategory,
+      note,
+      createdAt: Date.now()
+    });
+    saveState();
+    els.livingAmount.value = "";
+    els.livingNote.value = "";
+    els.livingDate.value = todayKey();
+    renderAll();
+    els.livingAmount.focus();
+    showToast("记下了。");
+  }
+
+  function handleCalendarClick(event) {
+    const cell = event.target.closest(".cal-cell[data-date]");
+    if (!cell || cell.disabled) return;
+    els.livingDate.value = cell.dataset.date;
+    updateQuickDateNote();
+    els.livingAmount.focus();
+    if (window.innerWidth < 860) {
+      els.livingForm.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  function deleteLivingEntry(id) {
+    const record = recordOf(state.living.activeMonth);
+    if (!record) return;
+    const index = record.entries.findIndex((entry) => entry.id === id);
+    if (index < 0) return;
+    if (!window.confirm("删除这笔生活费支出？")) return;
+    record.entries.splice(index, 1);
+    saveState();
+    renderAll();
+    showToast("已删除。");
+  }
+
+  function openBudgetOrRollover() {
+    if (!state) return;
+    const activeMonth = state.living.activeMonth;
+    const current = currentCycleKey();
+    if (activeMonth === current) {
+      openMonthDialog("budget");
+      return;
+    }
+    if (monthIndex(activeMonth) < monthIndex(current)) {
+      openMonthDialog("rollover");
+      return;
+    }
+    showToast("这一期还没开始。");
+  }
+
+  function openMonthDialog(mode) {
+    if (!state) return;
+    const activeMonth = state.living.activeMonth;
+    const current = currentCycleKey();
+    const record = recordOf(activeMonth);
+    if (!record) return;
+    monthMode = mode === "budget" && activeMonth === current ? "budget" : "rollover";
+    els.monthError.textContent = "";
+
+    if (monthMode === "budget") {
+      els.monthTitle.textContent = "调整本期预算";
+      els.monthDesc.textContent = "只改这一期的预算，不影响储蓄。";
+      els.monthSettlement.hidden = true;
+      els.monthAmountLabel.textContent = "本期生活费";
+      els.monthAllowance.value = record.allowance.toFixed(2);
+      els.monthSubmit.textContent = "保存";
+    } else {
+      if (monthIndex(activeMonth) >= monthIndex(current)) {
+        showToast("这一期已经开始了。");
+        return;
+      }
+      if (state.living.months[current]) {
+        showToast("这一期已经发放过了。");
+        return;
+      }
+      const metrics = computeMetrics(activeMonth);
+      const leftover = round2(metrics.allowance - metrics.spent);
+      const settled = Math.max(leftover, 0);
+      els.monthTitle.textContent = "发放生活费";
+      els.monthDesc.textContent = `先结算 ${formatPeriodCN(activeMonth)}，再记 ${formatPeriodCN(current)} 的生活费。`;
+      els.monthSettlement.hidden = false;
+      els.monthSettlement.innerHTML = `
+        <div class="settle-line"><span>${formatPeriodShort(activeMonth)} 预算</span><strong>${money(metrics.allowance)}</strong></div>
+        <div class="settle-line"><span>已花</span><strong>${money(metrics.spent)}</strong></div>
+        <div class="settle-line"><span>结余转入储蓄</span><strong class="${settled > 0 ? "pos" : ""}">${money(settled)}</strong></div>
+        <p class="settle-note">${leftover < 0 ? `超支 ${money(Math.abs(leftover))}，不结转。` : "确认后，结余会记入储蓄。"}</p>`;
+      els.monthAmountLabel.textContent = `${formatMonthCN(current)}生活费`;
+      els.monthAllowance.value = record.allowance.toFixed(2);
+      els.monthSubmit.textContent = "确认到账";
+    }
+
+    els.monthDialog.showModal();
+    window.setTimeout(() => {
+      els.monthAllowance.focus();
+      els.monthAllowance.select();
+    }, 60);
+  }
+
+  function handleMonthSubmit(event) {
+    event.preventDefault();
+    if (!state) return;
+    const amount = parseAmount(els.monthAllowance.value);
+    els.monthError.textContent = "";
+    if (!Number.isFinite(amount) || amount <= 0) {
+      els.monthError.textContent = "请输入大于 0 的生活费。";
+      els.monthAllowance.focus();
+      return;
+    }
+
+    const activeMonth = state.living.activeMonth;
+    const record = recordOf(activeMonth);
+    if (!record) return;
+
+    if (monthMode === "budget") {
+      record.allowance = amount;
+      saveState();
+      els.monthDialog.close();
+      renderAll();
+      showToast("预算已更新。");
+      return;
+    }
+
+    const current = currentCycleKey();
+    if (monthIndex(activeMonth) >= monthIndex(current)) {
+      els.monthError.textContent = "这一期已经开始了。";
+      return;
+    }
+    if (state.living.months[current]) {
+      els.monthError.textContent = "这一期已经发放过了。";
+      return;
+    }
+
+    const metrics = computeMetrics(activeMonth);
+    const leftover = round2(metrics.allowance - metrics.spent);
+    if (leftover > 0.004) {
+      state.savings.entries.push({
+        id: uid(),
+        type: "settlement",
+        amount: leftover,
+        date: todayKey(),
+        note: `${formatMonthCN(activeMonth)}生活费结余`,
+        createdAt: Date.now(),
+        linkedMonth: activeMonth
+      });
+    }
+    record.settledAt = new Date().toISOString();
+    record.settledTo = current;
+    record.settlementAmount = Math.max(leftover, 0);
+    record.leftover = leftover;
+    state.living.months[current] = {
+      allowance: amount,
+      entries: [],
+      issuedAt: new Date().toISOString()
+    };
+    state.living.activeMonth = current;
+    saveState();
+    els.monthDialog.close();
+    renderAll();
+    switchPage("living");
+    if (leftover > 0.004) {
+      showToast(`已结算，${money(leftover)} 转入储蓄。`);
+    } else if (leftover < -0.004) {
+      showToast(`已结算，上一期超支 ${money(Math.abs(leftover))}，未结转。`);
+    } else {
+      showToast("已结算，上一期刚好用完。");
+    }
+  }
+
+  function openSavingsDialog(mode) {
+    if (!state) return;
+    savingsMode = mode === "adjust" ? "adjust" : "expense";
+    els.savingsError.textContent = "";
+    els.savingsForm.reset();
+    els.savingsDate.value = todayKey();
+    els.savingsDate.max = todayKey();
+    setSavingsMode(savingsMode);
+    els.savingsDialog.showModal();
+    window.setTimeout(() => els.savingsAmount.focus(), 60);
+  }
+
+  function setSavingsMode(mode) {
+    savingsMode = mode === "adjust" ? "adjust" : "expense";
+    els.savingsModeSwitch.querySelectorAll("[data-mode]").forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.mode === savingsMode);
+    });
+    const balance = round2(sum(state.savings.entries, (entry) => entry.amount));
+    if (savingsMode === "adjust") {
+      els.savingsDialogTitle.textContent = "调整余额";
+      els.savingsDialogDesc.textContent = "把余额改成现在的实际金额。";
+      els.savingsAmountLabel.textContent = "调整后的余额";
+      els.savingsAmount.value = balance.toFixed(2);
+      els.savingsDateField.hidden = true;
+      els.savingsSubmit.textContent = "保存余额";
+    } else {
+      els.savingsDialogTitle.textContent = "记储蓄支出";
+      els.savingsDialogDesc.textContent = `当前余额 ${money(balance)}。`;
+      els.savingsAmountLabel.textContent = "支出金额";
+      els.savingsAmount.value = "";
+      els.savingsDateField.hidden = false;
+      els.savingsSubmit.textContent = "记下支出";
+    }
+    els.savingsError.textContent = "";
+  }
+
+  function handleSavingsSubmit(event) {
+    event.preventDefault();
+    if (!state) return;
+    const amount = parseAmount(els.savingsAmount.value);
+    const balance = round2(sum(state.savings.entries, (entry) => entry.amount));
+    els.savingsError.textContent = "";
+
+    if (!Number.isFinite(amount)) {
+      els.savingsError.textContent = "请输入金额。";
+      els.savingsAmount.focus();
+      return;
+    }
+
+    if (savingsMode === "adjust") {
+      if (amount < 0) {
+        els.savingsError.textContent = "余额不能小于 0。";
+        els.savingsAmount.focus();
+        return;
+      }
+      const delta = round2(amount - balance);
+      if (Math.abs(delta) < 0.005) {
+        els.savingsError.textContent = "余额没有变化。";
+        return;
+      }
+      state.savings.entries.push({
+        id: uid(),
+        type: "adjust",
+        amount: delta,
+        date: todayKey(),
+        note: "余额调整",
+        createdAt: Date.now()
+      });
+      saveState();
+      els.savingsDialog.close();
+      renderAll();
+      showToast("余额已更新。");
+      return;
+    }
+
+    if (amount <= 0) {
+      els.savingsError.textContent = "请输入大于 0 的金额。";
+      els.savingsAmount.focus();
+      return;
+    }
+    if (amount > balance) {
+      els.savingsError.textContent = `超过当前余额 ${money(balance)}。`;
+      els.savingsAmount.focus();
+      return;
+    }
+    const date = els.savingsDate.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayKey()) {
+      els.savingsError.textContent = "请选择今天或之前的日期。";
+      els.savingsDate.focus();
+      return;
+    }
+    state.savings.entries.push({
+      id: uid(),
+      type: "expense",
+      amount: -amount,
+      date,
+      note: els.savingsNote.value.trim().slice(0, 30),
+      createdAt: Date.now()
+    });
+    saveState();
+    els.savingsDialog.close();
+    renderAll();
+    showToast("储蓄支出已记下。");
+  }
+
+  function deleteSavingsEntry(id) {
+    const entry = state.savings.entries.find((item) => item.id === id && item.type === "expense");
+    if (!entry) return;
+    if (!window.confirm("删除这笔储蓄支出？")) return;
+    state.savings.entries = state.savings.entries.filter((item) => item.id !== id);
+    saveState();
+    renderAll();
+    showToast("已删除。");
+  }
+
+  function cacheElements() {
+    const ids = [
+      "setupView", "setupForm", "setupSavings", "setupAllowance", "setupMonth", "setupError",
+      "app", "headerDate",
+      "livingMonthLabel", "livingRemaining", "livingSub", "budgetProgress", "todaySpent",
+      "dailyAverage", "projected", "remainingDays", "rolloverBanner", "bannerTitle", "bannerText",
+      "rolloverBtn", "budgetBtn", "livingForm", "livingFieldset", "livingAmount", "livingDate",
+      "livingNote", "livingError", "livingSubmit", "categoryRow", "calendarGrid", "calendarAvg",
+      "quickDateNote", "dailyList", "dailyCount",
+      "savingsBalance", "savingsIn", "savingsOut", "savingsExpenseBtn", "savingsAdjustBtn",
+      "savingsList", "savingsCount",
+      "statementMonth", "stmtIncome", "stmtExpense", "stmtNet", "statementRows",
+      "categoryList", "categoryCount",
+      "savingsDialog", "savingsDialogTitle", "savingsDialogDesc", "savingsModeSwitch",
+      "savingsForm", "savingsAmountLabel", "savingsAmount", "savingsDate", "savingsDateField",
+      "savingsNote", "savingsError", "savingsSubmit",
+      "monthDialog", "monthTitle", "monthDesc", "monthSettlement", "monthForm",
+      "monthAmountLabel", "monthAllowance", "monthError", "monthSubmit",
+      "toast"
+    ];
+    for (const id of ids) els[id] = $(id);
+  }
+
+  function bindEvents() {
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => switchPage(tab.dataset.page));
+    });
+    document.querySelectorAll("dialog [data-close]").forEach((button) => {
+      button.addEventListener("click", () => button.closest("dialog").close());
+    });
+    document.querySelectorAll("dialog").forEach((dialog) => {
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    });
+
+    els.setupForm.addEventListener("submit", handleSetupSubmit);
+    els.livingForm.addEventListener("submit", handleLivingSubmit);
+    els.livingDate.addEventListener("change", updateQuickDateNote);
+    els.categoryRow.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-category]");
+      if (!button) return;
+      selectedCategory = button.dataset.category;
+      renderCategoryChips();
+    });
+    els.calendarGrid.addEventListener("click", handleCalendarClick);
+    els.dailyList.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-delete-entry]");
+      if (button) deleteLivingEntry(button.dataset.deleteEntry);
+    });
+
+    els.budgetBtn.addEventListener("click", openBudgetOrRollover);
+    els.rolloverBtn.addEventListener("click", openBudgetOrRollover);
+    els.monthForm.addEventListener("submit", handleMonthSubmit);
+
+    els.savingsExpenseBtn.addEventListener("click", () => openSavingsDialog("expense"));
+    els.savingsAdjustBtn.addEventListener("click", () => openSavingsDialog("adjust"));
+    els.savingsModeSwitch.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-mode]");
+      if (button) setSavingsMode(button.dataset.mode);
+    });
+    els.savingsForm.addEventListener("submit", handleSavingsSubmit);
+    els.savingsList.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-delete-savings]");
+      if (button) deleteSavingsEntry(button.dataset.deleteSavings);
+    });
+
+    els.statementMonth.addEventListener("change", () => {
+      selectedMonth = els.statementMonth.value;
+      renderStatement();
+    });
+  }
+
+  function showApp() {
+    els.setupView.hidden = true;
+    els.app.hidden = false;
+  }
+
+  function showSetup() {
+    els.setupView.hidden = false;
+    els.app.hidden = true;
+    const cycle = currentCycleKey();
+    els.setupMonth.value = cycle;
+    els.setupMonth.max = cycle;
+    els.setupSavings.value = "";
+    els.setupAllowance.value = "";
+    els.setupError.textContent = "";
+  }
+
+  function init() {
+    cacheElements();
+    bindEvents();
+    renderHeader();
+    lastDayKey = todayKey();
+
+    const stored = loadState();
+    if (stored) {
+      state = stored;
+      showApp();
+      renderAll();
+      switchPage("living");
+    } else {
+      showSetup();
+    }
+
+    window.setInterval(() => {
+      const key = todayKey();
+      if (key !== lastDayKey) {
+        lastDayKey = key;
+        renderHeader();
+        if (state) renderAll();
+      }
+    }, 30000);
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
+</script>
+</body>
+</html>
