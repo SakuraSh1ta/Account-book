@@ -829,13 +829,14 @@
           <strong id="savingsBalance">¥0.00</strong>
         </div>
         <div class="savings-actions">
+          <button class="btn" id="savingsDepositBtn" type="button">补充资金</button>
           <button class="btn" id="savingsExpenseBtn" type="button">记支出</button>
           <button class="btn" id="savingsAdjustBtn" type="button">调整余额</button>
         </div>
       </div>
 
       <div class="savings-stats">
-        <div class="card stat"><span>结余转入</span><strong id="savingsIn">¥0.00</strong></div>
+        <div class="card stat"><span>累计转入</span><strong id="savingsIn">¥0.00</strong></div>
         <div class="card stat"><span>累计支出</span><strong id="savingsOut">¥0.00</strong></div>
       </div>
 
@@ -891,6 +892,7 @@
     <p class="dialog-desc" id="savingsDialogDesc">从储蓄余额里支出。</p>
     <div class="mode-switch" id="savingsModeSwitch">
       <button type="button" data-mode="expense" class="is-active">支出</button>
+      <button type="button" data-mode="deposit">补充</button>
       <button type="button" data-mode="adjust">调整余额</button>
     </div>
     <form id="savingsForm" novalidate>
@@ -1151,10 +1153,10 @@
     normalized.savings.entries = raw.savings.entries.filter((entry) =>
       entry && typeof entry.id === "string" && Number.isFinite(Number(entry.amount))
     ).map((entry) => {
-      const type = ["opening", "expense", "adjust", "settlement"].includes(entry.type) ? entry.type : "adjust";
+      const type = ["opening", "expense", "adjust", "settlement", "deposit"].includes(entry.type) ? entry.type : "adjust";
       let amount = round2(Number(entry.amount));
       if (type === "expense") amount = -Math.abs(amount);
-      if (type === "opening" || type === "settlement") amount = Math.abs(amount);
+      if (type === "opening" || type === "settlement" || type === "deposit") amount = Math.abs(amount);
       return {
         ...entry,
         type,
@@ -1411,7 +1413,7 @@
       return (b.createdAt || 0) - (a.createdAt || 0);
     });
     const balance = round2(sum(entries, (entry) => entry.amount));
-    const incoming = round2(sum(entries.filter((entry) => entry.type === "settlement"), (entry) => entry.amount));
+    const incoming = round2(sum(entries.filter((entry) => entry.type === "settlement" || entry.type === "deposit"), (entry) => entry.amount));
     const outgoing = round2(sum(entries.filter((entry) => entry.type === "expense"), (entry) => Math.abs(entry.amount)));
 
     els.savingsBalance.textContent = money(balance);
@@ -1427,6 +1429,7 @@
     const labels = {
       opening: "期初余额",
       settlement: "生活费结余转入",
+      deposit: "资金补充",
       adjust: "余额调整",
       expense: "支出"
     };
@@ -1442,7 +1445,7 @@
             <small>${escapeHTML(formatDateCN(entry.date))} · ${escapeHTML(label)}</small>
           </div>
           <span class="txn-amount ${signClass}">${escapeHTML(signedMoney(entry.amount))}</span>
-          ${entry.type === "expense" ? `<button class="icon-btn" type="button" data-delete-savings="${escapeAttr(entry.id)}">删除</button>` : ""}
+          ${entry.type === "expense" || entry.type === "deposit" ? `<button class="icon-btn" type="button" data-delete-savings="${escapeAttr(entry.id)}">删除</button>` : ""}
         </div>`;
     }).join("");
   }
@@ -1812,9 +1815,13 @@
     }
   }
 
+  function normalizeSavingsMode(mode) {
+    return ["expense", "deposit", "adjust"].includes(mode) ? mode : "expense";
+  }
+
   function openSavingsDialog(mode) {
     if (!state) return;
-    savingsMode = mode === "adjust" ? "adjust" : "expense";
+    savingsMode = normalizeSavingsMode(mode);
     els.savingsError.textContent = "";
     els.savingsForm.reset();
     els.savingsDate.value = todayKey();
@@ -1825,7 +1832,7 @@
   }
 
   function setSavingsMode(mode) {
-    savingsMode = mode === "adjust" ? "adjust" : "expense";
+    savingsMode = normalizeSavingsMode(mode);
     els.savingsModeSwitch.querySelectorAll("[data-mode]").forEach((button) => {
       button.classList.toggle("is-active", button.dataset.mode === savingsMode);
     });
@@ -1837,6 +1844,13 @@
       els.savingsAmount.value = balance.toFixed(2);
       els.savingsDateField.hidden = true;
       els.savingsSubmit.textContent = "保存余额";
+    } else if (savingsMode === "deposit") {
+      els.savingsDialogTitle.textContent = "补充资金";
+      els.savingsDialogDesc.textContent = "把外面的钱放进储蓄。";
+      els.savingsAmountLabel.textContent = "补充金额";
+      els.savingsAmount.value = "";
+      els.savingsDateField.hidden = false;
+      els.savingsSubmit.textContent = "存入储蓄";
     } else {
       els.savingsDialogTitle.textContent = "记储蓄支出";
       els.savingsDialogDesc.textContent = `当前余额 ${money(balance)}。`;
@@ -1887,6 +1901,33 @@
       return;
     }
 
+    if (savingsMode === "deposit") {
+      if (amount <= 0) {
+        els.savingsError.textContent = "请输入大于 0 的金额。";
+        els.savingsAmount.focus();
+        return;
+      }
+      const date = els.savingsDate.value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayKey()) {
+        els.savingsError.textContent = "请选择今天或之前的日期。";
+        els.savingsDate.focus();
+        return;
+      }
+      state.savings.entries.push({
+        id: uid(),
+        type: "deposit",
+        amount,
+        date,
+        note: els.savingsNote.value.trim().slice(0, 30),
+        createdAt: Date.now()
+      });
+      saveState();
+      els.savingsDialog.close();
+      renderAll();
+      showToast("资金已补充。");
+      return;
+    }
+
     if (amount <= 0) {
       els.savingsError.textContent = "请输入大于 0 的金额。";
       els.savingsAmount.focus();
@@ -1918,9 +1959,10 @@
   }
 
   function deleteSavingsEntry(id) {
-    const entry = state.savings.entries.find((item) => item.id === id && item.type === "expense");
+    const entry = state.savings.entries.find((item) => item.id === id && (item.type === "expense" || item.type === "deposit"));
     if (!entry) return;
-    if (!window.confirm("删除这笔储蓄支出？")) return;
+    const label = entry.type === "deposit" ? "这笔资金补充" : "这笔储蓄支出";
+    if (!window.confirm(`删除${label}？`)) return;
     state.savings.entries = state.savings.entries.filter((item) => item.id !== id);
     saveState();
     renderAll();
@@ -1936,7 +1978,7 @@
       "rolloverBtn", "budgetBtn", "livingForm", "livingFieldset", "livingAmount", "livingDate",
       "livingNote", "livingError", "livingSubmit", "categoryRow", "calendarGrid", "calendarAvg",
       "quickDateNote", "dailyList", "dailyCount",
-      "savingsBalance", "savingsIn", "savingsOut", "savingsExpenseBtn", "savingsAdjustBtn",
+      "savingsBalance", "savingsIn", "savingsOut", "savingsDepositBtn", "savingsExpenseBtn", "savingsAdjustBtn",
       "savingsList", "savingsCount",
       "statementMonth", "stmtIncome", "stmtExpense", "stmtNet", "statementRows",
       "categoryList", "categoryCount",
@@ -1982,6 +2024,7 @@
     els.rolloverBtn.addEventListener("click", openBudgetOrRollover);
     els.monthForm.addEventListener("submit", handleMonthSubmit);
 
+    els.savingsDepositBtn.addEventListener("click", () => openSavingsDialog("deposit"));
     els.savingsExpenseBtn.addEventListener("click", () => openSavingsDialog("expense"));
     els.savingsAdjustBtn.addEventListener("click", () => openSavingsDialog("adjust"));
     els.savingsModeSwitch.addEventListener("click", (event) => {
